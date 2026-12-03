@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Invoice #{{ bill.bill_id }}{% endblock %}
+{% block page_title %}Bill Invoice #{{ bill.bill_id }}{% endblock %}
+
+{% block page_actions %}
+<button onclick="window.print()" class="btn btn-sm btn-outline-dark no-print">
+    <i class="bi bi-printer me-1"></i>Print Invoice
+</button>
+<a href="{{ url_for('billing.list_bills') }}" class="btn btn-sm btn-outline-secondary no-print">Back to Billing</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">{{ hospital_name }}</h5>
+                    <div class="small text-muted">100 Feet Road, Indiranagar, Bengaluru 560038</div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold">Invoice #{{ bill.bill_id }}</div>
+                    <div class="small text-muted">Date: {{ bill.bill_date }}</div>
+                    <span class="badge text-bg-{{ 'success' if bill.payment_status == 'Paid' else ('warning' if bill.payment_status == 'Partial' else 'danger') }}">
+                        {{ bill.payment_status }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="mb-3 small">
+                <strong>Billed To:</strong> {{ bill.patient_name }} ({{ bill.patient_phone }})<br>
+                <span class="text-muted">{{ bill.patient_address }}</span>
+            </div>
+
+            <table class="table table-bordered table-sm mb-3">
+                <thead>
+                    <tr><th>Charge Description</th><th class="text-end">Amount (INR)</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Doctor Consultation Fee</td><td class="text-end">₹{{ "%.2f"|format(bill.consultation_fee) }}</td></tr>
+                    <tr><td>Room / Bed Charges</td><td class="text-end">₹{{ "%.2f"|format(bill.room_charges) }}</td></tr>
+                    <tr><td>Pharmacy & Medicines</td><td class="text-end">₹{{ "%.2f"|format(bill.medicine_charges) }}</td></tr>
+                    <tr><td>Diagnostic Lab Tests</td><td class="text-end">₹{{ "%.2f"|format(bill.lab_charges) }}</td></tr>
+                    <tr><td>Discount (-)</td><td class="text-end text-success">- ₹{{ "%.2f"|format(bill.discount) }}</td></tr>
+                    <tr class="table-light fw-bold">
+                        <td>Net Bill Amount</td>
+                        <td class="text-end">₹{{ "%.2f"|format(bill.total_amount) }}</td>
+                    </tr>
+                    <tr>
+                        <td>Total Paid</td>
+                        <td class="text-end text-success fw-semibold">₹{{ "%.2f"|format(bill.total_paid) }}</td>
+                    </tr>
+                    <tr class="table-{{ 'success' if balance_due == 0 else 'warning' }} fw-bold">
+                        <td>Balance Due</td>
+                        <td class="text-end">₹{{ "%.2f"|format(balance_due) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h6 class="fw-bold mt-3">Payment History</h6>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Date</th><th>Mode</th><th>Ref</th><th>Received By</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                    {% for p in payments %}
+                    <tr>
+                        <td class="small">{{ p.payment_date }}</td>
+                        <td><span class="badge text-bg-light border">{{ p.payment_mode }}</span></td>
+                        <td class="small text-muted">{{ p.transaction_ref or '-' }}</td>
+                        <td class="small">{{ p.received_by_name or '-' }}</td>
+                        <td class="text-end fw-semibold">₹{{ "%.2f"|format(p.amount_paid) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-muted small">No payments recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-5 no-print">
+        <div class="card p-4">
+            <h6 class="fw-bold border-bottom pb-2">Record Payment</h6>
+            {% if balance_due > 0 %}
+            <form method="POST" action="{{ url_for('billing.record_payment', bill_id=bill.bill_id) }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Amount (₹) *</label>
+                    <input type="number" step="0.01" min="0.01" name="amount_paid" class="form-control" value="{{ "%.2f"|format(balance_due) }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Payment Mode *</label>
+                    <select name="payment_mode" class="form-select" required>
+                        {% for mode in payment_modes %}
+                        <option value="{{ mode }}">{{ mode }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Transaction Ref (UPI/Card/Insurance)</label>
+                    <input type="text" name="transaction_ref" class="form-control" placeholder="e.g., UPI261203001">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Received By Staff</label>
+                    <select name="received_by_staff_id" class="form-select">
+                        <option value="">Optional</option>
+                        {% for st in staff_list %}
+                        <option value="{{ st.staff_id }}">{{ st.full_name }} ({{ st.role }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success w-100">
+                    <i class="bi bi-cash-coin me-1"></i>Record Payment
+                </button>
+            </form>
+            {% else %}
+            <div class="alert alert-success mb-0">
+                <i class="bi bi-check-circle-fill me-1"></i>This bill is fully paid!
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

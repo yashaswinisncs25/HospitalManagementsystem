@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Patients{% endblock %}
+{% block page_title %}Patients Directory{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('patients.add_patient') }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-person-plus me-1"></i>Register Patient
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-3">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Search Name, Phone, or Address</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="e.g., Aarav, Indiranagar, 9880...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Blood Group</label>
+            <select name="blood_group" class="form-select form-select-sm">
+                <option value="">All Blood Groups</option>
+                {% for bg in blood_groups %}
+                <option value="{{ bg }}" {% if blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
+            <a href="{{ url_for('patients.list_patients') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Patient Name</th>
+                    <th>Gender / Age</th>
+                    <th>Blood</th>
+                    <th>Phone</th>
+                    <th>Address</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in patients %}
+                <tr>
+                    <td>#{{ p.patient_id }}</td>
+                    <td class="fw-semibold">
+                        <a href="{{ url_for('patients.view_patient', patient_id=p.patient_id) }}" class="text-decoration-none">
+                            {{ p.full_name }}
+                        </a>
+                    </td>
+                    <td>{{ p.gender }}, {{ p.age_years }} yrs</td>
+                    <td><span class="badge text-bg-danger">{{ p.blood_group }}</span></td>
+                    <td>{{ p.phone }}</td>
+                    <td class="small text-muted">{{ p.address }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('patients.view_patient', patient_id=p.patient_id) }}" class="btn btn-sm btn-outline-info" title="Profile">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="{{ url_for('patients.edit_patient', patient_id=p.patient_id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-delete-url="{{ url_for('patients.delete_patient', patient_id=p.patient_id) }}"
+                                data-item-name="patient '{{ p.full_name }}'">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No patients match your search criteria.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

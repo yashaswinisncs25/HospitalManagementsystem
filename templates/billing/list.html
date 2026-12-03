@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Billing{% endblock %}
+{% block page_title %}Billing & Payments (INR){% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('billing.add_bill') }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-receipt-cutoff me-1"></i>Generate New Bill
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-3">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Search Patient Name or Phone</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Payment Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for s in statuses %}
+                <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Bill Date</label>
+            <input type="date" name="bill_date" value="{{ bill_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            <a href="{{ url_for('billing.list_bills') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Bill #</th>
+                    <th>Date</th>
+                    <th>Patient</th>
+                    <th>Total (₹)</th>
+                    <th>Paid (₹)</th>
+                    <th>Balance (₹)</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bills %}
+                {% set bal = (b.total_amount|float) - (b.amount_paid|float) %}
+                <tr>
+                    <td><a href="{{ url_for('billing.view_bill', bill_id=b.bill_id) }}" class="fw-bold text-decoration-none">#{{ b.bill_id }}</a></td>
+                    <td>{{ b.bill_date }}</td>
+                    <td>
+                        <div class="fw-medium">{{ b.patient_name }}</div>
+                        <small class="text-muted">{{ b.patient_phone }}</small>
+                    </td>
+                    <td class="fw-semibold">₹{{ "%.2f"|format(b.total_amount) }}</td>
+                    <td class="text-success">₹{{ "%.2f"|format(b.amount_paid) }}</td>
+                    <td class="{{ 'text-danger fw-semibold' if bal > 0 else 'text-muted' }}">₹{{ "%.2f"|format(bal if bal > 0 else 0) }}</td>
+                    <td>
+                        <span class="badge text-bg-{{ 'success' if b.payment_status == 'Paid' else ('warning' if b.payment_status == 'Partial' else 'danger') }}">
+                            {{ b.payment_status }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('billing.view_bill', bill_id=b.bill_id) }}" class="btn btn-sm btn-outline-info" title="Invoice & Pay">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="{{ url_for('billing.edit_bill', bill_id=b.bill_id) }}" class="btn btn-sm btn-outline-primary" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-delete-url="{{ url_for('billing.delete_bill', bill_id=b.bill_id) }}"
+                                data-item-name="Bill #{{ b.bill_id }}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No bills found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Book Appointment' if mode == 'add' else 'Edit Appointment' }}{% endblock %}
+{% block page_title %}{{ 'Book Appointment' if mode == 'add' else 'Edit Appointment #' ~ appt.appointment_id }}{% endblock %}
+
+{% block content %}
+<div class="card p-4" style="max-width: 760px;">
+    <div class="alert alert-info small py-2">
+        <i class="bi bi-shield-check me-1"></i>
+        <strong>Double-Booking Protection:</strong> Active slots already booked for the selected doctor on that date and time are automatically blocked.
+    </div>
+    <form method="POST" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Patient *</label>
+                <select name="patient_id" class="form-select" required>
+                    <option value="">Select Patient</option>
+                    {% for p in patients %}
+                    <option value="{{ p.patient_id }}" {% if appt.patient_id == p.patient_id %}selected{% endif %}>
+                        {{ p.full_name }} ({{ p.phone }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Doctor *</label>
+                <select name="doctor_id" class="form-select" required>
+                    <option value="">Select Doctor</option>
+                    {% for d in doctors %}
+                    <option value="{{ d.doctor_id }}" {% if appt.doctor_id == d.doctor_id %}selected{% endif %}>
+                        {{ d.full_name }} — {{ d.dept_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Appointment Date *</label>
+                <input type="date" name="appointment_date" class="form-control" required value="{{ appt.appointment_date or today_iso }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Time Slot *</label>
+                <select name="time_slot" class="form-select" required>
+                    <option value="">Select Slot</option>
+                    {% for slot in time_slots %}
+                    <option value="{{ slot }}" {% if appt.time_slot == slot %}selected{% endif %}>{{ slot }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Status *</label>
+                <select name="status" class="form-select" required>
+                    {% for s in statuses %}
+                    <option value="{{ s }}" {% if appt.status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Booked By Staff (Optional)</label>
+                <select name="booked_by_staff_id" class="form-select">
+                    <option value="">Self / Desk</option>
+                    {% for st in staff_list %}
+                    <option value="{{ st.staff_id }}" {% if appt.booked_by_staff_id == st.staff_id %}selected{% endif %}>
+                        {{ st.full_name }} ({{ st.role }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Reason for Visit *</label>
+                <input type="text" name="reason" class="form-control" required minlength="3" value="{{ appt.reason or '' }}" placeholder="e.g., Persistent fever and cough">
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ 'Confirm Booking' if mode == 'add' else 'Update Appointment' }}</button>
+            <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

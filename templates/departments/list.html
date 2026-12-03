@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block page_title %}Hospital Departments{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('departments.add_department') }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Add Department
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-3">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search department name or description...">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Search</button>
+            <a href="{{ url_for('departments.list_departments') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Department</th>
+                    <th>Floor</th>
+                    <th>Ext</th>
+                    <th>Doctors</th>
+                    <th>Rooms</th>
+                    <th>Description</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in departments %}
+                <tr>
+                    <td>#{{ d.dept_id }}</td>
+                    <td class="fw-semibold">{{ d.dept_name }}</td>
+                    <td>Floor {{ d.floor_number }}</td>
+                    <td>{{ d.phone_ext }}</td>
+                    <td><span class="badge text-bg-primary">{{ d.doctor_count }}</span></td>
+                    <td><span class="badge text-bg-info">{{ d.room_count }}</span></td>
+                    <td class="small text-muted">{{ d.description or '-' }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('departments.edit_department', dept_id=d.dept_id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-delete-url="{{ url_for('departments.delete_department', dept_id=d.dept_id) }}"
+                                data-item-name="department '{{ d.dept_name }}'">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No departments found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

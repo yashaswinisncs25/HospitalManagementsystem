@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Appointments{% endblock %}
+{% block page_title %}Appointments Schedule{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('appointments.add_appointment') }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-3">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Search Patient / Doctor / Reason</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Department</label>
+            <select name="dept_id" class="form-select form-select-sm">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                <option value="{{ d.dept_id }}" {% if dept_id == d.dept_id|string %}selected{% endif %}>{{ d.dept_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Date</label>
+            <input type="date" name="date" value="{{ filter_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small text-muted mb-1">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for s in statuses %}
+                <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            <a href="{{ url_for('appointments.list_appointments') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date & Slot</th>
+                    <th>Patient</th>
+                    <th>Doctor & Dept</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in appointments %}
+                <tr>
+                    <td>#{{ a.appointment_id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ a.appointment_date }}</div>
+                        <small class="badge text-bg-light border">{{ a.time_slot }}</small>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('patients.view_patient', patient_id=a.patient_id) }}" class="text-decoration-none fw-medium">
+                            {{ a.patient_name }}
+                        </a>
+                        <br><small class="text-muted">{{ a.patient_phone }}</small>
+                    </td>
+                    <td>
+                        <div>{{ a.doctor_name }}</div>
+                        <small class="text-muted">{{ a.dept_name }}</small>
+                    </td>
+                    <td class="small">{{ a.reason }}</td>
+                    <td>
+                        <span class="badge text-bg-{{ 'success' if a.status == 'Completed' else ('danger' if a.status == 'Cancelled' else ('secondary' if a.status == 'No-Show' else 'primary')) }}">
+                            {{ a.status }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('appointments.edit_appointment', appointment_id=a.appointment_id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                data-delete-url="{{ url_for('appointments.delete_appointment', appointment_id=a.appointment_id) }}"
+                                data-item-name="appointment #{{ a.appointment_id }}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No appointments match the selected filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

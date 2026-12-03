@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+{% block page_title %}Hospital Staff Directory{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card p-3">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead><tr><th>Name</th><th>Role</th><th>Department</th><th>Shift</th><th>Phone</th><th>Salary (₹)</th></tr></thead>
+                <tbody>
+                    {% for s in staff_list %}
+                    <tr>
+                        <td class="fw-semibold">{{ s.full_name }}</td>
+                        <td><span class="badge text-bg-light border">{{ s.role }}</span></td>
+                        <td>{{ s.dept_name }}</td>
+                        <td>{{ s.shift }}</td>
+                        <td>{{ s.phone }}</td>
+                        <td>₹{{ "%.2f"|format(s.salary) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card p-3">
+            <h6 class="fw-bold mb-2">Add Staff Member</h6>
+            <form method="POST">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Full Name *</label>
+                    <input type="text" name="full_name" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Role *</label>
+                    <select name="role" class="form-select form-select-sm" required>
+                        {% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Department</label>
+                    <select name="dept_id" class="form-select form-select-sm">
+                        <option value="">Hospital-Wide</option>
+                        {% for d in departments %}<option value="{{ d.dept_id }}">{{ d.dept_name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Shift *</label>
+                        <select name="shift" class="form-select form-select-sm">
+                            {% for sh in shifts %}<option value="{{ sh }}">{{ sh }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Phone *</label>
+                        <input type="tel" name="phone" pattern="[6-9][0-9]{9}" maxlength="10" class="form-control form-control-sm" required>
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Salary (₹) *</label>
+                        <input type="number" step="0.01" min="1" name="salary" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Joined Date *</label>
+                        <input type="date" name="joined_date" value="{{ today_iso }}" class="form-control form-control-sm" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary w-100">Add Staff</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

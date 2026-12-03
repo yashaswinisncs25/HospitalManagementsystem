@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Generate Bill' if mode == 'add' else 'Edit Bill' }}{% endblock %}
+{% block page_title %}{{ 'Generate Itemized Bill' if mode == 'add' else 'Edit Bill #' ~ bill.bill_id }}{% endblock %}
+
+{% block content %}
+<div class="card p-4" style="max-width: 850px;">
+    <form method="POST" id="billForm" novalidate>
+        <div class="row g-3 mb-3">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Link Appointment (Optional)</label>
+                <select name="appointment_id" id="appointment_id" class="form-select form-select-sm">
+                    <option value="">-- None --</option>
+                    {% for a in appointments %}
+                    <option value="{{ a.appointment_id }}" {% if bill.appointment_id == a.appointment_id %}selected{% endif %}>
+                        Appt #{{ a.appointment_id }}: {{ a.patient_name }} ({{ a.appointment_date }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Link Admission (Optional)</label>
+                <select name="admission_id" id="admission_id" class="form-select form-select-sm">
+                    <option value="">-- None --</option>
+                    {% for adm in admissions %}
+                    <option value="{{ adm.admission_id }}" {% if bill.admission_id == adm.admission_id %}selected{% endif %}>
+                        Adm #{{ adm.admission_id }}: {{ adm.patient_name }} ({{ adm.room_number }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" id="prefillBillBtn" class="btn btn-sm btn-outline-primary w-100">
+                    <i class="bi bi-calculator me-1"></i>Auto-Fill
+                </button>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label fw-semibold">Patient *</label>
+                <select name="patient_id" id="patient_id" class="form-select" required>
+                    <option value="">Select Patient</option>
+                    {% for p in patients %}
+                    <option value="{{ p.patient_id }}" {% if bill.patient_id == p.patient_id %}selected{% endif %}>
+                        {{ p.full_name }} ({{ p.phone }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Bill Date *</label>
+                <input type="date" name="bill_date" class="form-control" required value="{{ bill.bill_date or today_iso }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Consultation Fee (₹)</label>
+                <input type="number" step="0.01" min="0" name="consultation_fee" id="consultation_fee" class="form-control" value="{{ bill.consultation_fee or 0 }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Room Charges (₹)</label>
+                <input type="number" step="0.01" min="0" name="room_charges" id="room_charges" class="form-control" value="{{ bill.room_charges or 0 }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Medicine Charges (₹)</label>
+                <input type="number" step="0.01" min="0" name="medicine_charges" id="medicine_charges" class="form-control" value="{{ bill.medicine_charges or 0 }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Lab Charges (₹)</label>
+                <input type="number" step="0.01" min="0" name="lab_charges" id="lab_charges" class="form-control" value="{{ bill.lab_charges or 0 }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">Discount (₹)</label>
+                <input type="number" step="0.01" min="0" name="discount" id="discount" class="form-control" value="{{ bill.discount or 0 }}">
+            </div>
+            <div class="col-md-8 d-flex align-items-end">
+                <div class="p-2 bg-light border rounded w-100 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Net Payable Total:</span>
+                    <span id="billTotalPreview" class="fs-4 fw-bold text-primary">₹0.00</span>
+                </div>
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ 'Generate Bill' if mode == 'add' else 'Update Bill' }}</button>
+            <a href="{{ url_for('billing.list_bills') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

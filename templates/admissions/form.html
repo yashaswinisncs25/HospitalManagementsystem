@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Admit Patient' if mode == 'add' else 'Edit Admission' }}{% endblock %}
+{% block page_title %}{{ 'Admit Patient to Ward / Room' if mode == 'add' else 'Edit Admission #' ~ adm.admission_id }}{% endblock %}
+
+{% block content %}
+<div class="card p-4" style="max-width: 780px;">
+    <form method="POST" novalidate>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Patient *</label>
+                <select name="patient_id" class="form-select" required>
+                    <option value="">Select Patient</option>
+                    {% for p in patients %}
+                    <option value="{{ p.patient_id }}" {% if adm.patient_id == p.patient_id %}selected{% endif %}>
+                        {{ p.full_name }} ({{ p.phone }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Attending Doctor *</label>
+                <select name="doctor_id" class="form-select" required>
+                    <option value="">Select Doctor</option>
+                    {% for d in doctors %}
+                    <option value="{{ d.doctor_id }}" {% if adm.doctor_id == d.doctor_id %}selected{% endif %}>
+                        {{ d.full_name }} — {{ d.dept_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Available Room / Bed *</label>
+                <select name="room_id" class="form-select" required>
+                    <option value="">Select Available Room</option>
+                    {% for r in rooms %}
+                    <option value="{{ r.room_id }}" {% if adm.room_id == r.room_id %}selected{% endif %}>
+                        {{ r.room_number }} — {{ r.room_type }} ({{ r.dept_name }}, ₹{{ "%.0f"|format(r.daily_charge) }}/day)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Admit Date *</label>
+                <input type="date" name="admit_date" class="form-control" required value="{{ adm.admit_date or today_iso }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Admitted By Staff</label>
+                <select name="admitted_by_staff_id" class="form-select">
+                    <option value="">Optional</option>
+                    {% for st in staff_list %}
+                    <option value="{{ st.staff_id }}" {% if adm.admitted_by_staff_id == st.staff_id %}selected{% endif %}>
+                        {{ st.full_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-semibold">Admission Reason *</label>
+                <input type="text" name="admission_reason" class="form-control" required value="{{ adm.admission_reason or '' }}">
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ 'Admit Patient' if mode == 'add' else 'Save Changes' }}</button>
+            <a href="{{ url_for('admissions.list_admissions') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

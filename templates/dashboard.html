@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Hospital Performance & SQL Analytics Dashboard{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('appointments.add_appointment') }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+</a>
+<a href="{{ url_for('patients.add_patient') }}" class="btn btn-sm btn-outline-primary">
+    <i class="bi bi-person-plus me-1"></i>New Patient
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Macro for View SQL Toggle -->
+{% macro sql_toggle(target_id, sql_text) %}
+<button class="btn btn-sm btn-outline-secondary py-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#{{ target_id }}">
+    <i class="bi bi-code-slash me-1"></i>View SQL
+</button>
+{% endmacro %}
+
+<!-- Row 1: KPI Cards -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-2">
+        <div class="card kpi-card p-3 h-100 border-start border-4 border-primary">
+            <div class="text-muted small">Total Patients</div>
+            <div class="fs-3 fw-bold text-primary">{{ kpis.total_patients or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="card kpi-card p-3 h-100 border-start border-4 border-success">
+            <div class="text-muted small">Active Doctors</div>
+            <div class="fs-3 fw-bold text-success">{{ kpis.total_doctors or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="card kpi-card p-3 h-100 border-start border-4 border-info">
+            <div class="text-muted small">Today's Appts</div>
+            <div class="fs-3 fw-bold text-info">{{ kpis.today_appointments or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="card kpi-card p-3 h-100 border-start border-4 border-warning">
+            <div class="text-muted small">Active Admissions</div>
+            <div class="fs-3 fw-bold text-warning">{{ kpis.current_admissions or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="card kpi-card p-3 h-100 border-start border-4 border-danger">
+            <div class="text-muted small">Bed Occupancy</div>
+            <div class="fs-3 fw-bold text-danger">{{ bed_stats.occupancy_rate or 0 }}%</div>
+            <small class="text-muted">{{ bed_stats.occupied_beds or 0 }} / {{ bed_stats.total_beds or 0 }} beds</small>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="card kpi-card p-3 h-100 border-start border-4 border-secondary">
+            <div class="text-muted small">Avg Length of Stay</div>
+            <div class="fs-3 fw-bold text-secondary">{{ stay_stats.avg_stay_days or 0 }} <span class="fs-6">days</span></div>
+        </div>
+    </div>
+</div>
+
+<!-- KPI SQL Inspect Bar -->
+<div class="mb-4">
+    <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#sqlKpiBlock">
+        <i class="bi bi-database me-1"></i>View SQL Behind KPI Cards (Counts, Occupancy & Avg Stay)
+    </button>
+    <div class="collapse mt-2" id="sqlKpiBlock">
+        <div class="card p-3">
+            <div class="row g-2">
+                <div class="col-md-4"><pre class="sql-preview">{{ sql_map.kpi_counts }}</pre></div>
+                <div class="col-md-4"><pre class="sql-preview">{{ sql_map.bed_occupancy }}</pre></div>
+                <div class="col-md-4"><pre class="sql-preview">{{ sql_map.avg_stay }}</pre></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Monthly Revenue Trend & Department-wise Revenue -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Monthly Revenue Trend (INR)</h6>
+                {{ sql_toggle("sqlMonthlyRev", sql_map.monthly_revenue) }}
+            </div>
+            <canvas id="monthlyRevenueChart" height="140"></canvas>
+            <div class="collapse" id="sqlMonthlyRev"><pre class="sql-preview">{{ sql_map.monthly_revenue }}</pre></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Department-Wise Revenue (from View)</h6>
+                {{ sql_toggle("sqlDeptRev", sql_map.dept_revenue) }}
+            </div>
+            <canvas id="deptRevenueChart" height="140"></canvas>
+            <div class="collapse" id="sqlDeptRev"><pre class="sql-preview">{{ sql_map.dept_revenue }}</pre></div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Appointments per Doctor & per Department -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Appointments per Doctor</h6>
+                {{ sql_toggle("sqlApptDoc", sql_map.appts_per_doctor) }}
+            </div>
+            <canvas id="apptDoctorChart" height="150"></canvas>
+            <div class="collapse" id="sqlApptDoc"><pre class="sql-preview">{{ sql_map.appts_per_doctor }}</pre></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Appointments per Department</h6>
+                {{ sql_toggle("sqlApptDept", sql_map.appts_per_dept) }}
+            </div>
+            <canvas id="apptDeptChart" height="150"></canvas>
+            <div class="collapse" id="sqlApptDept"><pre class="sql-preview">{{ sql_map.appts_per_dept }}</pre></div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 4: Most Prescribed Medicines, Common Diagnoses, Pending vs Paid Bills -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Most Prescribed Medicines</h6>
+                {{ sql_toggle("sqlTopMeds", sql_map.top_medicines) }}
+            </div>
+            <canvas id="topMedicinesChart" height="190"></canvas>
+            <div class="collapse" id="sqlTopMeds"><pre class="sql-preview">{{ sql_map.top_medicines }}</pre></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Most Common Diagnoses</h6>
+                {{ sql_toggle("sqlDiagnoses", sql_map.common_diagnoses) }}
+            </div>
+            <canvas id="diagnosesChart" height="190"></canvas>
+            <div class="collapse" id="sqlDiagnoses"><pre class="sql-preview">{{ sql_map.common_diagnoses }}</pre></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Pending vs Paid Bills</h6>
+                {{ sql_toggle("sqlBillStatus", sql_map.bill_status) }}
+            </div>
+            <canvas id="billStatusChart" height="190"></canvas>
+            <div class="collapse" id="sqlBillStatus"><pre class="sql-preview">{{ sql_map.bill_status }}</pre></div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 5: Top 5 Doctors & Today's Appointments Schedule -->
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Top 5 Doctors by Patients Treated</h6>
+                {{ sql_toggle("sqlTopDocs", sql_map.top_doctors) }}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Department</th>
+                            <th class="text-end">Patients</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in top_doctors %}
+                        <tr>
+                            <td class="fw-medium">{{ d.doctor_name }}</td>
+                            <td><span class="badge text-bg-light border">{{ d.dept_name }}</span></td>
+                            <td class="text-end fw-bold text-primary">{{ d.patients_treated }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center text-muted">No data yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="collapse" id="sqlTopDocs"><pre class="sql-preview">{{ sql_map.top_doctors }}</pre></div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Today's Appointments (from vw_doctor_schedule)</h6>
+                {{ sql_toggle("sqlTodayAppts", sql_map.today_schedule) }}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Dept</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in today_schedule %}
+                        <tr>
+                            <td><span class="badge text-bg-secondary">{{ s.time_slot }}</span></td>
+                            <td>{{ s.patient_name }}</td>
+                            <td>{{ s.doctor_name }}</td>
+                            <td>{{ s.dept_name }}</td>
+                            <td>
+                                <span class="badge text-bg-{% if s.appointment_status == 'Completed' %}success{% elif s.appointment_status == 'Cancelled' %}danger{% else %}primary{% endif %}">
+                                    {{ s.appointment_status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">No appointments scheduled for today.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="collapse" id="sqlTodayAppts"><pre class="sql-preview">{{ sql_map.today_schedule }}</pre></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartData = {{ chart_data | tojson }};
+const palette = ["#0d6efd", "#198754", "#0dcaf0", "#ffc107", "#dc3545", "#6f42c1", "#fd7e14", "#20c997"];
+
+new Chart(document.getElementById("monthlyRevenueChart"), {
+    type: "line",
+    data: {
+        labels: chartData.monthly_revenue.labels,
+        datasets: [
+            {
+                label: "Billed (₹)",
+                data: chartData.monthly_revenue.billed,
+                borderColor: "#0d6efd",
+                backgroundColor: "rgba(13, 110, 253, 0.12)",
+                fill: true,
+                tension: 0.3
+            },
+            {
+                label: "Collected (₹)",
+                data: chartData.monthly_revenue.collected,
+                borderColor: "#198754",
+                backgroundColor: "rgba(25, 135, 84, 0.10)",
+                fill: true,
+                tension: 0.3
+            }
+        ]
+    }
+});
+
+new Chart(document.getElementById("deptRevenueChart"), {
+    type: "bar",
+    data: {
+        labels: chartData.dept_revenue.labels,
+        datasets: [
+            { label: "Total Billed (₹)", data: chartData.dept_revenue.billed, backgroundColor: "#0d6efd" },
+            { label: "Collected (₹)", data: chartData.dept_revenue.collected, backgroundColor: "#20c997" }
+        ]
+    }
+});
+
+new Chart(document.getElementById("apptDoctorChart"), {
+    type: "bar",
+    data: {
+        labels: chartData.appts_doctor.labels,
+        datasets: [{ label: "Appointments", data: chartData.appts_doctor.values, backgroundColor: "#0d6efd" }]
+    },
+    options: { indexAxis: "y", plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("apptDeptChart"), {
+    type: "doughnut",
+    data: {
+        labels: chartData.appts_dept.labels,
+        datasets: [{ data: chartData.appts_dept.values, backgroundColor: palette }]
+    }
+});
+
+new Chart(document.getElementById("topMedicinesChart"), {
+    type: "bar",
+    data: {
+        labels: chartData.top_medicines.labels,
+        datasets: [{ label: "Units Prescribed", data: chartData.top_medicines.values, backgroundColor: "#6f42c1" }]
+    },
+    options: { indexAxis: "y", plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("diagnosesChart"), {
+    type: "bar",
+    data: {
+        labels: chartData.common_diagnoses.labels,
+        datasets: [{ label: "Cases", data: chartData.common_diagnoses.values, backgroundColor: "#fd7e14" }]
+    },
+    options: { indexAxis: "y", plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById("billStatusChart"), {
+    type: "pie",
+    data: {
+        labels: chartData.bill_status.labels,
+        datasets: [{
+            data: chartData.bill_status.counts,
+            backgroundColor: ["#198754", "#ffc107", "#dc3545"]
+        }]
+    }
+});
+</script>
+{% endblock %}
